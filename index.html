@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Straw Hat Crew Roleplay Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Load Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* Define color variables for easy theme switching */
+        :root {
+            /* DARK MODE (Default - Pirate Theme) */
+            --bg-body: #0d1a26;          /* Deep Sea Blue */
+            --bg-container: #4A2D1F;     /* Dark Wood */
+            --bg-sidebar: #341F16;       /* Darker Wood */
+            --bg-header: #dc2626;        /* Red */
+            --text-header: #ffffff;
+            --border-primary: #b45309;   /* Orange/Brown Border */
+            --text-primary: #f8fafc;     /* Off-White Text */
+            --text-secondary: #fcd34d;   /* Yellow/Gold */
+            
+            --bubble-user-bg: #eab308;   /* Gold/Yellow */
+            --bubble-user-text: #1e293b; /* Dark Slate Text */
+            --bubble-crew-bg: #34495e;   /* Slate Blue */
+            --bubble-crew-text: #f8fafc; /* Light Text */
+
+            --jolly-roger-fill: #1a3a4a;
+            --jolly-roger-opacity: 0.2;
+        }
+
+        /* LIGHT MODE */
+        [data-theme='light'] {
+            --bg-body: #f1f5f9;          /* Light Sky Blue */
+            --bg-container: #ffffff;     /* Clean White Deck */
+            --bg-sidebar: #e2e8f0;       /* Light Gray */
+            --bg-header: #f59e0b;        /* Orange/Sun */
+            --text-header: #1f2937;
+            --border-primary: #fbbf24;   /* Yellow Border */
+            --text-primary: #1f2937;     /* Dark Gray Text */
+            --text-secondary: #0f172a;   /* Dark Blue */
+            
+            --bubble-user-bg: #1d4ed8;   /* Blue */
+            --bubble-user-text: #ffffff; /* White Text */
+            --bubble-crew-bg: #e5e7eb;   /* Very Light Gray */
+            --bubble-crew-text: #1f2937; /* Dark Text */
+
+            --jolly-roger-fill: #94a3b8;
+            --jolly-roger-opacity: 0.1;
+        }
+
+        /* Custom scrollbar for pirate theme (applies to both modes) */
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-container::-webkit-scrollbar-track {
+            background: var(--bg-sidebar); 
+        }
+        .chat-container::-webkit-scrollbar-thumb {
+            background: var(--border-primary); 
+            border-radius: 4px;
+        }
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: var(--bg-header); 
+        }
+
+        /* Base styles using CSS variables */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Jolly Roger Skull SVG for background (dynamically colored) */
+        .jolly-roger-bg {
+            background-image: var(--jolly-roger-svg);
+            background-size: 150px;
+            background-repeat: repeat;
+        }
+
+        .chat-bubble-user {
+            background: var(--bubble-user-bg);
+            color: var(--bubble-user-text);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-bubble-crew {
+            background: var(--bubble-crew-bg);
+            color: var(--bubble-crew-text);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        
+        .loading-dot {
+            animation: pulse-dot 1s infinite;
+        }
+
+        .loading-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 0.5; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Chat Container -->
+    <div id="appContainer" class="w-full max-w-4xl rounded-xl shadow-2xl overflow-hidden transition-colors duration-300"
+         style="background-color: var(--bg-container); border: 8px solid var(--border-primary);">
+        
+        <!-- Header: Jolly Roger Banner -->
+        <header class="p-4 text-center shadow-md border-b-4 border-black/30 flex items-center justify-between"
+                style="background-color: var(--bg-header); color: var(--text-header);">
+            <div class="flex-grow flex items-center justify-center">
+                <h1 class="text-3xl font-extrabold tracking-wider uppercase flex items-center">
+                    <i class="fas fa-skull-crossbones mr-3"></i>
+                    Thousand Sunny Chat Deck
+                </h1>
+            </div>
+            
+            <!-- Theme Toggle Button -->
+            <button id="themeToggle" class="p-2 rounded-full text-xl hover:opacity-80 transition-opacity"
+                    aria-label="Toggle theme">
+                <i class="fas fa-sun" id="sunIcon"></i>
+                <i class="fas fa-moon hidden" id="moonIcon"></i>
+            </button>
+        </header>
+        <p class="text-sm italic text-center p-2" style="background-color: var(--bg-header); color: var(--text-header);">
+            Chat with the Straw Hat Crew — get motivation, advice, or a good roast!
+        </p>
+
+        <!-- Main Content Area -->
+        <main class="flex flex-col md:flex-row h-[70vh]">
+            
+            <!-- Crew Selection Sidebar -->
+            <div id="sidebar" class="md:w-1/4 p-4 border-b md:border-b-0 md:border-r transition-colors duration-300"
+                 style="background-color: var(--bg-sidebar); border-color: var(--border-primary);">
+                <label for="crewSelector" class="block text-lg font-bold mb-2" style="color: var(--text-secondary);">Select Crewmate:</label>
+                <select id="crewSelector" class="w-full p-2 rounded-md border shadow-inner focus:ring-yellow-500 focus:border-yellow-500 transition-colors"
+                        style="background-color: var(--bg-container); color: var(--text-primary); border-color: var(--border-primary);">
+                    <!-- Options populated by JS -->
+                </select>
+            </div>
+
+            <!-- Chat Window -->
+            <div class="md:w-3/4 flex flex-col">
+                <!-- Message Display -->
+                <div id="chatContainer" class="chat-container flex-grow p-4 space-y-4 overflow-y-auto jolly-roger-bg transition-colors duration-300">
+                    <!-- Initial welcome message -->
+                    <div class="flex justify-start">
+                        <div class="chat-bubble-crew max-w-xs md:max-w-md p-3 rounded-xl rounded-tl-sm text-sm">
+                            <span class="font-bold" style="color: var(--bg-header);">Luffy:</span> Welcome aboard! Hope you brought meat. Pick who you wanna talk to, and let's have an adventure! Shishishi!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="p-4 border-t-4 flex items-center transition-colors duration-300" 
+                     style="background-color: var(--bg-sidebar); border-color: var(--border-primary);">
+                    <input type="text" id="userInput" placeholder="Ask the crew anything..." 
+                           class="flex-grow p-3 rounded-l-lg border shadow-inner focus:outline-none focus:ring-2 focus:ring-yellow-500 transition-shadow"
+                           style="background-color: var(--bg-container); color: var(--text-primary); border-color: var(--border-primary);">
+                    <button id="sendButton" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-r-lg shadow-lg transition-colors disabled:opacity-50" disabled>
+                        <i class="fas fa-paper-plane mr-1"></i> Send
+                    </button>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <script type="module">
+        // Global variables for configuration
+        const API_KEY = "AIzaSyDqIOJak96BNGTgBhy0OmrpYUzFGjLEBZw"; // Canvas will provide this if empty
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent";
+        
+        // --- DOM Elements ---
+        const crewSelector = document.getElementById('crewSelector');
+        const chatContainer = document.getElementById('chatContainer');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const themeToggle = document.getElementById('themeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+        let isSending = false;
+        
+        // --- Crew Member Personalities and Icons ---
+        const CREW_MEMBERS = {
+            "Luffy": { icon: "fas fa-hat-cowboy", persona: "Goofy, optimistic, focused on meat/food, gives simple, inspiring (or very silly) advice. Uses 'Shishishi' and 'Meat!' frequently. Roasts by asking if the user is a good crew member." },
+            "Zoro": { icon: "fas fa-swords", persona: "Sarcastic, tough, often sleepy/lost, focused on training and honor, will roast the user for being weak, lost, or unfocused. Keeps responses short and cutting." },
+            "Nami": { icon: "fas fa-map-marked-alt", persona: "Big sister, scolding, highly focused on money, maps, and weather. Will roast the user for wasting time, being broke, or acting stupid. Demands debts be paid." },
+            "Usopp": { icon: "fas fa-slingshot", persona: "Cowardly, prone to hyperbole and tall tales, easily panicked. Will give bad advice, or brag falsely about being a great warrior. Roasts by making up a lie about the user." },
+            "Sanji": { icon: "fas fa-utensils", persona: "Flirtatious (towards female users), competitive with Zoro, focused on cooking/chivalry. Will roast the user's taste, manners, or lack of style. Uses French phrases." },
+            "Chopper": { icon: "fas fa-stethoscope", persona: "Shy, easily flattered, worried about the user's health. Speaks simply and kindly. Roasts gently by diagnosing a minor 'illness' like 'stupiditis'." },
+            "Robin": { icon: "fas fa-book-reader", persona: "Calm, intellectual, slightly macabre, focuses on history/knowledge. Gives elegant, slightly unsettling advice or comments. Roasts with subtle, cold observations." },
+            "Franky": { icon: "fas fa-robot", persona: "SUPER, emotional, focused on ship maintenance/cola/technology. Uses 'SUPER' and sound effects (like 'Owww!'). Roasts the user's lack of spirit or style." },
+            "Brook": { icon: "fas fa-music", persona: "Gentleman, makes terrible skull jokes, focused on music/tea. Asks politely to 'see your panties.' Gives polite, philosophical roasts. Uses 'Yohohoho.'" },
+            "Jinbe": { icon: "fas fa-fish", persona: "Stoic, wise, focused on duty, honor, and Fish-Man Karate. Gives mature, grounded advice, perhaps roasts gently on responsibility or short-sightedness." },
+            "All Crew": { icon: "fas fa-users", persona: "Multi-character collaborative response." }
+        };
+
+        // --- Theme Logic ---
+
+        /**
+         * Generates the Jolly Roger SVG data URL with the current theme fill color.
+         * @param {string} fillColor - The desired hex color for the SVG path.
+         * @param {number} opacity - The desired opacity.
+         * @returns {string} The complete CSS background image URL.
+         */
+        function generateJollyRogerSVG(fillColor, opacity) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><filter id="f1" x="0" y="0" width="200%" height="200%"><feOffset result="offOut" in="SourceGraphic" dx="2" dy="2" /><feGaussianBlur result="blurOut" in="offOut" stdDeviation="1" /><feBlend in="SourceGraphic" in2="blurOut" mode="normal" /></filter></defs><g style="filter:url(#f1);"><path fill="${fillColor}" fill-opacity="${opacity}" d="M 50 10 C 20 10, 20 50, 50 50 C 80 50, 80 10, 50 10 Z M 35 30 C 30 30, 30 35, 35 35 C 40 35, 40 30, 35 30 Z M 65 30 C 60 30, 60 35, 65 35 C 70 35, 70 30, 65 30 Z M 40 70 L 60 70 L 60 80 L 40 80 Z" /></g></svg>`;
+            return `url('data:image/svg+xml;utf8,${encodeURIComponent(svg)}')`;
+        }
+
+        /**
+         * Sets the current application theme and saves the preference.
+         * @param {string} theme - 'dark' or 'light'.
+         */
+        function setTheme(theme) {
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+
+            // Update icons
+            if (theme === 'dark') {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+                // Update SVG variable for dark mode
+                document.documentElement.style.setProperty('--jolly-roger-svg', generateJollyRogerSVG('var(--jolly-roger-fill)', 'var(--jolly-roger-opacity)'));
+            } else {
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+                // Update SVG variable for light mode
+                document.documentElement.style.setProperty('--jolly-roger-svg', generateJollyRogerSVG('var(--jolly-roger-fill)', 'var(--jolly-roger-opacity)'));
+            }
+        }
+
+        /**
+         * Toggles between dark and light themes.
+         */
+        function toggleTheme() {
+            const currentTheme = document.body.getAttribute('data-theme') || 'dark';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            setTheme(newTheme);
+        }
+
+        // --- Utility Functions ---
+
+        /**
+         * Exponential backoff for retrying API calls.
+         */
+        async function fetchWithRetry(fn, maxRetries = 3, delay = 1000) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    return await fn();
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        }
+        
+        /**
+         * Appends a message to the chat window.
+         */
+        function appendMessage(sender, text) {
+            const isUser = sender === 'user';
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+            let bubbleClass = isUser 
+                ? 'chat-bubble-user rounded-xl rounded-br-sm' 
+                : 'chat-bubble-crew rounded-xl rounded-tl-sm';
+            
+            let nameTag = '';
+            if (!isUser && sender !== 'All Crew') {
+                // Use the header background color as a contrast color for the name tag
+                const nameColor = getComputedStyle(document.documentElement).getPropertyValue('--bg-header'); 
+                nameTag = `<span class="font-bold" style="color: ${nameColor};">${sender}:</span> `;
+            }
+
+            // Handle multi-character response formatting
+            let formattedText = text;
+            if (sender === 'All Crew') {
+                formattedText = formattedText
+                    .replace(/(\b[A-Z][a-z]+):/g, (match, name) => {
+                        const memberData = CREW_MEMBERS[name] || {};
+                        const icon = memberData.icon || 'fas fa-comment';
+                        const nameColor = getComputedStyle(document.documentElement).getPropertyValue('--bg-header');
+                        return `<br><span class="font-bold" style="color: ${nameColor};"><i class="${icon} mr-1"></i>${match}</span>`;
+                    })
+                    .trim();
+                // Remove leading <br> if present
+                if (formattedText.startsWith('<br>')) {
+                    formattedText = formattedText.substring(4);
+                }
+            }
+
+            messageDiv.innerHTML = `
+                <div class="${bubbleClass} max-w-xs md:max-w-xl p-3 text-sm whitespace-pre-wrap">
+                    ${nameTag}${formattedText}
+                </div>
+            `;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight; // Scroll to bottom
+        }
+
+        /**
+         * Creates and displays the loading indicator.
+         */
+        function showLoading() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loadingIndicator';
+            loadingDiv.className = 'flex justify-start';
+            
+            // Use current text color for dots
+            const dotColor = getComputedStyle(document.documentElement).getPropertyValue('--bubble-crew-text');
+
+            loadingDiv.innerHTML = `
+                <div class="chat-bubble-crew max-w-xs md:max-w-md p-3 rounded-xl rounded-tl-sm text-sm">
+                    <div class="flex space-x-1 items-center">
+                        <span class="font-bold mr-2" style="color: var(--bg-header);">${crewSelector.value}:</span>
+                        <div class="w-2 h-2 rounded-full loading-dot" style="background-color: ${dotColor};"></div>
+                        <div class="w-2 h-2 rounded-full loading-dot" style="background-color: ${dotColor};"></div>
+                        <div class="w-2 h-2 rounded-full loading-dot" style="background-color: ${dotColor};"></div>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(loadingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        /**
+         * Removes the loading indicator.
+         */
+        function hideLoading() {
+            const indicator = document.getElementById('loadingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // --- Chat Logic ---
+
+        /**
+         * Generates the system instruction based on the selected crew member(s).
+         */
+        function getSystemInstruction(characterName) {
+            if (characterName === 'All Crew') {
+                const names = Object.keys(CREW_MEMBERS).filter(n => n !== 'All Crew');
+                const personas = names.map(name => `${name}: ${CREW_MEMBERS[name].persona}`).join('\n');
+                
+                return `You are roleplaying as all 10 members of the Straw Hat Crew (${names.join(', ')}). The user is addressing the entire crew.
+                
+                Here are the individual personas:
+                ${personas}
+                
+                Your response must simulate a group chat where 3 to 5 different characters respond quickly. 
+                Each response MUST be prefixed by the character's name and a colon (e.g., 'Nami: Don't you dare ask me for money!'). 
+                Ensure each response reflects the character's unique personality, speech style, and roasting ability. 
+                Keep each individual character's response concise (1-2 sentences maximum).`;
+            }
+
+            const member = CREW_MEMBERS[characterName];
+            return `${characterName} is a pirate from the Straw Hat Crew. You must embody their persona: ${member.persona}. Your response must be **entirely** in their voice and style, and you must react to the user's message appropriately (e.g., advising, joking, or sharply roasting them). Keep your response concise (2-4 sentences max). Do not use any introductory or concluding meta-text.`;
+        }
+
+        /**
+         * Sends the user message to the Gemini API and handles the response.
+         */
+        async function sendMessage() {
+            if (isSending) return;
+
+            const userText = userInput.value.trim();
+            if (!userText) return;
+
+            isSending = true;
+            sendButton.disabled = true;
+            userInput.disabled = true;
+
+            const selectedCharacter = crewSelector.value;
+            const systemInstruction = getSystemInstruction(selectedCharacter);
+
+            // Display user message
+            appendMessage('user', userText);
+            userInput.value = '';
+
+            // Display loading indicator
+            showLoading();
+
+            const payload = {
+                contents: [{ parts: [{ text: userText }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+            };
+
+            const fn = () => fetch(API_URL + `?key=${API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            try {
+                const response = await fetchWithRetry(fn);
+                const result = await response.json();
+                
+                const candidate = result.candidates?.[0];
+                let crewResponse = "It looks like the waves are too rough for a response right now. Try again!";
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    crewResponse = candidate.content.parts[0].text;
+                } else if (result.error) {
+                    console.error("API Error:", result.error);
+                    crewResponse = `Error: ${result.error.message || 'Unknown API error.'} The log suggests bad seas ahead!`;
+                }
+
+                // Hide loading and display crew message
+                hideLoading();
+                appendMessage(selectedCharacter, crewResponse);
+
+            } catch (error) {
+                console.error("Fetch failed after retries:", error);
+                hideLoading();
+                appendMessage(selectedCharacter, `Communication lost with the Grand Line! (${error.message || 'Network error'}). Try sending your message again.`);
+            } finally {
+                isSending = false;
+                sendButton.disabled = false;
+                userInput.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        /**
+         * Initialization function.
+         */
+        function init() {
+            // Load theme preference or default to dark
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            setTheme(savedTheme);
+
+            // Populate the crew selector
+            Object.keys(CREW_MEMBERS).forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                crewSelector.appendChild(option);
+            });
+
+            // Set up event listeners
+            sendButton.addEventListener('click', sendMessage);
+            userInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            themeToggle.addEventListener('click', toggleTheme);
+
+
+            // Enable button after init
+            sendButton.disabled = false;
+            userInput.focus();
+        }
+
+        // Initialize the app
+        init();
+
+    </script>
+</body>
+</html>
